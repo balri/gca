@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+	"log"
 	"os"
 
 	"github.com/balri/gca/pkg/gca"
@@ -9,7 +11,7 @@ import (
 func main() {
 	client, err := gca.NewGeocachingAPI("https://geocaching.com.au")
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
 	err = client.Login(
@@ -17,15 +19,15 @@ func main() {
 		os.Getenv("GEOCACHING_CLIENT_SECRET"),
 	)
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
-	// unloved, err := client.GetUnloved("Beardman75")
-	// if err != nil {
-	// 	panic(err)
-	// }
+	caches, err := client.GetUnloved(os.Getenv("GEOCACHING_CLIENT_ID"))
+	if err != nil {
+		log.Fatal(err)
+	}
 
-	// for _, code := range unloved {
-	// 	println(code)
-	// }
+	for _, cache := range caches {
+		fmt.Printf("%s - %s\n", cache.Code, cache.Name)
+	}
 }

@@ -1,6 +1,7 @@
 package gca
 
 import (
+	"encoding/xml"
 	"errors"
 	"log"
 	"net/http"
@@ -80,7 +81,28 @@ func (g *GeocachingAPI) Login(username, password string) error {
 	return nil
 }
 
-func (g *GeocachingAPI) GetUnloved(username string) ([]string, error) {
+type Unloved struct {
+	XMLName   xml.Name   `xml:"statistics"`
+	Geocaches []Geocache `xml:"unloved>cache"`
+}
+
+type Geocache struct {
+	Code          string `xml:"waypoint"`
+	Name          string `xml:"name"`
+	Type          string `xml:"type"`
+	Recommended   int    `xml:"recommended"`
+	HidersChoice  int    `xml:"hiderschoice"`
+	Available     string `xml:"available"`
+	Archived      string `xml:"archived"`
+	ListingSite   string `xml:"listingsite"`
+	PriorFindDate string `xml:"priorfinddate"`
+	FindDate      string `xml:"finddate"`
+	PriorCacher   string `xml:"priorcacher"`
+	Days          int    `xml:"days"`
+	UnlovedType   string `xml:"unlovedtype"`
+}
+
+func (g *GeocachingAPI) GetUnloved(username string) ([]Geocache, error) {
 	req, err := http.NewRequest("GET", g.apiURL+"/cacher/statistics/"+username+"/unloved.xml", nil)
 	if err != nil {
 		return nil, err
@@ -103,11 +125,11 @@ func (g *GeocachingAPI) GetUnloved(username string) ([]string, error) {
 		return nil, errors.New("on get unloved received response code " + resp.Status)
 	}
 
-	// Parsing logic would go here to extract geocache codes from the response body.
-	// For brevity, this is omitted.
+	var unloved Unloved
+	err = xml.NewDecoder(resp.Body).Decode(&unloved)
+	if err != nil {
+		return nil, err
+	}
 
-	var geocacheCodes []string
-	// Populate geocacheCodes with parsed data.
-
-	return geocacheCodes, nil
+	return unloved.Geocaches, nil
 }
